@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SugarMommy Bakes - Homemade cakes and bakes</title>
+  <meta name="description" content="Order homemade cakes, cupcakes and bakes from SugarMommy Bakes.">
+  <meta name="theme-color" content="#F0287F">
+  <link rel="icon" type="image/png" href="assets/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700&family=Pacifico&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="#top" aria-label="SugarMommy Bakes home">
+      <img src="assets/logo-192.png" width="48" height="48" alt="SugarMommy Bakes logo">
+      <span class="brand-name" id="shopName">SugarMommy Bakes</span>
+    </a>
+    <nav aria-label="Main">
+      <a href="#menu">Menu</a>
+      <a href="#order">Order <span class="cart-count" id="cartCount" hidden>0</span></a>
+      <a href="#status">Check order</a>
+    </nav>
+  </header>
+
+  <div class="announcement" id="announcement" hidden></div>
+  <div class="demo-banner" id="demoBanner" hidden>Preview mode: this site is not connected to the order sheet yet, so orders are not sent.</div>
+
+  <main id="top">
+    <section class="hero">
+      <img class="hero-logo" src="assets/logo.png" width="220" height="220" alt="">
+      <h1 id="heroTitle">Homemade with love</h1>
+      <p class="hero-sub">Freshly baked to order. Choose your treats, pick a date, and we will confirm your order.</p>
+      <a class="btn" href="#menu">See the menu</a>
+    </section>
+
+    <section id="menu" class="section" aria-labelledby="menuTitle">
+      <h2 id="menuTitle">Our menu</h2>
+      <div class="chips" id="categoryChips" role="group" aria-label="Menu categories"></div>
+      <p class="loading" id="menuLoading">Loading the menu...</p>
+      <div class="grid" id="menuGrid"></div>
+      <p class="error-box" id="menuError" hidden></p>
+    </section>
+
+    <section id="order" class="section section-alt" aria-labelledby="orderTitle">
+      <h2 id="orderTitle">Your order</h2>
+
+      <div id="orderPanel">
+        <div id="cartEmpty" class="empty">Your order is empty. Add something from the menu above.</div>
+        <ul class="cart" id="cartList"></ul>
+        <div class="cart-total" id="cartTotal" hidden>
+          <span>Total</span><strong id="cartTotalValue"></strong>
+        </div>
+        <p class="note" id="quoteNote" hidden>Some items are price on request. We will send you a quote before confirming.</p>
+
+        <form id="orderForm" novalidate hidden>
+          <h3>About you</h3>
+          <div class="row">
+            <label>Your name<input name="name" autocomplete="name" required maxlength="80"></label>
+            <label>Mobile number<input name="phone" type="tel" inputmode="tel" autocomplete="tel" required placeholder="10-digit mobile number"></label>
+          </div>
+          <label>Email <span class="hint">(optional, for your confirmation)</span><input name="email" type="email" autocomplete="email" maxlength="120"></label>
+
+          <h3>Pickup or delivery</h3>
+          <div class="radio-row" role="radiogroup" aria-label="Pickup or delivery">
+            <label class="radio"><input type="radio" name="fulfilment" value="Pickup" checked> Pickup</label>
+            <label class="radio"><input type="radio" name="fulfilment" value="Delivery"> Delivery</label>
+          </div>
+          <p class="note" id="fulfilNote"></p>
+          <label id="addressWrap" hidden>Delivery address<textarea name="address" rows="3" maxlength="300" autocomplete="street-address"></textarea></label>
+
+          <div class="row">
+            <label>Date needed<input name="date" type="date" required></label>
+            <label>Time slot<select name="slot" id="slotSelect"></select></label>
+          </div>
+          <p class="note" id="dateNote"></p>
+
+          <h3>Details</h3>
+          <label>Message on the cake <span class="hint">(optional)</span><input name="message" maxlength="120" placeholder="Happy Birthday Aarav"></label>
+          <label>Reference photo link <span class="hint">(optional, for custom designs)</span><input name="reference" type="url" maxlength="300" placeholder="https://..."></label>
+          <label>Anything else we should know? <span class="hint">(allergies, theme, colours)</span><textarea name="notes" rows="3" maxlength="500"></textarea></label>
+
+          <div class="row">
+            <label>Occasion <span class="hint">(optional)</span>
+              <select name="occasion" id="occasionSelect">
+                <option value="">None</option>
+                <option>Birthday</option>
+                <option>Anniversary</option>
+                <option>Festival</option>
+                <option>Other</option>
+              </select>
+            </label>
+            <label id="occasionDateWrap" hidden>Occasion date <span class="hint">(the year does not matter)</span><input name="occasionDate" type="date"></label>
+          </div>
+
+          <label class="check"><input type="checkbox" name="consent"> <span id="consentText">OK to send me occasional reminders on WhatsApp</span></label>
+
+          <div class="hp" aria-hidden="true"><label>Leave this empty<input name="website" tabindex="-1" autocomplete="off"></label></div>
+
+          <p class="error-box" id="formError" role="alert" hidden></p>
+          <button class="btn btn-big" type="submit" id="submitBtn">Place order</button>
+          <p class="note">Placing an order does not charge you anything. We confirm your order and the final details with you.</p>
+        </form>
+      </div>
+
+      <div id="confirmPanel" class="confirm" hidden tabindex="-1">
+        <h3>Thank you! Your order is in.</h3>
+        <p>Your order number is <strong id="confirmId"></strong>. Please keep it to check your order later.</p>
+        <pre id="confirmSummary"></pre>
+        <p id="confirmWhen"></p>
+        <p id="confirmTotal"></p>
+        <p id="confirmUpi" hidden></p>
+        <p>We will confirm your order soon. You can also message us on WhatsApp:</p>
+        <a class="btn btn-wa" id="confirmWa" href="#" target="_blank" rel="noopener">Send on WhatsApp</a>
+        <button class="btn btn-ghost" type="button" id="newOrderBtn">Place another order</button>
+      </div>
+    </section>
+
+    <section id="status" class="section" aria-labelledby="statusTitle">
+      <h2 id="statusTitle">Check your order</h2>
+      <form id="statusForm" class="status-form" novalidate>
+        <label>Order number<input name="order" placeholder="SM-0001" required></label>
+        <label>Mobile number<input name="phone" type="tel" inputmode="tel" required></label>
+        <button class="btn" type="submit">Check</button>
+      </form>
+      <p class="error-box" id="statusError" role="alert" hidden></p>
+      <div class="status-card" id="statusCard" hidden></div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <img src="assets/favicon.png" width="32" height="32" alt="">
+    <p id="footerText">SugarMommy Bakes. Made with love at home.</p>
+    <a class="btn btn-wa" id="footerWa" href="#" target="_blank" rel="noopener" hidden>Chat on WhatsApp</a>
+  </footer>
+
+  <script src="config.js"></script>
+  <script src="demo-data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

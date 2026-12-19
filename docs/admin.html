@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Menu photo upload</title>
+  <link rel="icon" type="image/png" href="assets/favicon.png">
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700&family=Pacifico&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="index.html"><img src="assets/logo-192.png" width="48" height="48" alt=""><span class="brand-name">Menu photo upload</span></a>
+  </header>
+  <main class="section" style="max-width:560px">
+    <h2>Add a photo to a menu item</h2>
+    <p class="note">For the baker only. Choose the menu item, pick a photo, and it is saved to your Google Drive and linked to the menu automatically.</p>
+    <form id="upForm" novalidate>
+      <label>Passcode<input name="passcode" type="password" autocomplete="current-password" required></label>
+      <label>Menu item name<input name="item" list="itemNames" required placeholder="Start typing the item name"></label>
+      <datalist id="itemNames"></datalist>
+      <label>Photo<input name="photo" type="file" accept="image/jpeg,image/png,image/webp" required></label>
+      <img id="preview" alt="" hidden style="margin-top:12px;border-radius:12px;max-height:240px">
+      <p class="error-box" id="upError" role="alert" hidden></p>
+      <p class="note" id="upOk" role="status" hidden></p>
+      <button class="btn btn-big" type="submit" id="upBtn">Upload photo</button>
+    </form>
+  </main>
+  <script src="config.js"></script>
+  <script src="admin.js"></script>
+</body>
+</html>
