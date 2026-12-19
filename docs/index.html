@@ -19,7 +19,10 @@
       <span class="brand-name" id="shopName">SugarMommy Bakes</span>
     </a>
     <nav aria-label="Main">
+      <a href="#about" data-sec="about" hidden>About</a>
       <a href="#menu">Menu</a>
+      <a href="#gallery" data-sec="gallery" hidden>Gallery</a>
+      <a href="#blog" data-sec="blog" hidden>Blog</a>
       <a href="#order">Order <span class="cart-count" id="cartCount" hidden>0</span></a>
       <a href="#status">Check order</a>
     </nav>
@@ -36,12 +39,32 @@
       <a class="btn" href="#menu">See the menu</a>
     </section>
 
+    <section id="about" class="section about" aria-labelledby="aboutTitle" hidden>
+      <div class="about-inner">
+        <img class="about-photo" id="aboutPhoto" alt="" hidden>
+        <div class="about-text">
+          <p class="eyebrow">Meet the baker</p>
+          <h2 id="aboutTitle">About us</h2>
+          <div id="aboutBody"></div>
+        </div>
+      </div>
+    </section>
+
     <section id="menu" class="section" aria-labelledby="menuTitle">
       <h2 id="menuTitle">Our menu</h2>
       <div class="chips" id="categoryChips" role="group" aria-label="Menu categories"></div>
       <p class="loading" id="menuLoading">Loading the menu...</p>
       <div class="grid" id="menuGrid"></div>
       <p class="error-box" id="menuError" hidden></p>
+    </section>
+
+    <section id="gallery" class="section gallery-sec" aria-labelledby="galleryTitle" hidden>
+      <p class="eyebrow">Fancy cakes and bakes</p>
+      <h2 id="galleryTitle">Gallery</h2>
+      <p class="section-lead">Found something you love? Tap <strong>Order something like this</strong> and we will bake you your own version. You can change the flavour, size, colours and message.</p>
+      <div class="chips" id="galleryChips" role="group" aria-label="Gallery categories"></div>
+      <div class="gallery" id="galleryGrid"></div>
+      <div class="notice" id="refNotice" role="status" hidden></div>
     </section>
 
     <section id="order" class="section section-alt" aria-labelledby="orderTitle">
@@ -118,6 +141,20 @@
       </div>
     </section>
 
+    <section id="blog" class="section blog-sec" aria-labelledby="blogTitle" hidden>
+      <p class="eyebrow">From our kitchen</p>
+      <h2 id="blogTitle">Blog</h2>
+      <div class="blog-list" id="blogList"></div>
+    </section>
+
+    <section id="instagram" class="section insta-sec" aria-labelledby="instaTitle" hidden>
+      <p class="eyebrow">Follow along</p>
+      <h2 id="instaTitle">On Instagram</h2>
+      <p class="section-lead" id="instaLead"></p>
+      <a class="btn btn-insta" id="instaFollow" href="#" target="_blank" rel="noopener">Follow us on Instagram</a>
+      <div class="insta-posts" id="instaPosts"></div>
+    </section>
+
     <section id="status" class="section" aria-labelledby="statusTitle">
       <h2 id="statusTitle">Check your order</h2>
       <form id="statusForm" class="status-form" novalidate>
@@ -135,6 +172,15 @@
     <p id="footerText">SugarMommy Bakes. Made with love at home.</p>
     <a class="btn btn-wa" id="footerWa" href="#" target="_blank" rel="noopener" hidden>Chat on WhatsApp</a>
   </footer>
+
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Photo" hidden>
+    <button type="button" class="lb-close" id="lbClose" aria-label="Close photo">&times;</button>
+    <figure>
+      <img id="lbImg" alt="">
+      <figcaption id="lbCap"></figcaption>
+      <button type="button" class="btn" id="lbOrder">Order something like this</button>
+    </figure>
+  </div>
 
   <script src="config.js"></script>
   <script src="demo-data.js"></script>

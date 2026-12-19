@@ -4,22 +4,35 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
-  <title>Menu photo upload</title>
+  <title>Photo upload</title>
   <link rel="icon" type="image/png" href="assets/favicon.png">
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700&family=Pacifico&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <header class="site-header">
-    <a class="brand" href="index.html"><img src="assets/logo-192.png" width="48" height="48" alt=""><span class="brand-name">Menu photo upload</span></a>
+    <a class="brand" href="index.html"><img src="assets/logo-192.png" width="48" height="48" alt=""><span class="brand-name">Photo upload</span></a>
   </header>
   <main class="section" style="max-width:560px">
-    <h2>Add a photo to a menu item</h2>
-    <p class="note">For the baker only. Choose the menu item, pick a photo, and it is saved to your Google Drive and linked to the menu automatically.</p>
+    <h2>Add a photo</h2>
+    <p class="note">For the baker only. Choose where the photo goes, pick it, and it is saved to your Google Drive and shown on the website automatically.</p>
     <form id="upForm" novalidate>
       <label>Passcode<input name="passcode" type="password" autocomplete="current-password" required></label>
-      <label>Menu item name<input name="item" list="itemNames" required placeholder="Start typing the item name"></label>
+      <label>Where should this photo go?
+        <select name="target" id="target">
+          <option value="menu">A menu item</option>
+          <option value="gallery">Gallery (my cakes and bakes)</option>
+          <option value="about">About section (my own photo)</option>
+          <option value="blog">A blog post</option>
+        </select>
+      </label>
+      <label id="itemWrap"><span id="itemLabel">Menu item name</span><input name="item" list="itemNames" placeholder="Start typing the item name"></label>
       <datalist id="itemNames"></datalist>
+      <div id="galleryExtra" hidden>
+        <label>Category (optional)<input name="category" list="catNames" maxlength="40" placeholder="Birthday, Wedding, Cupcakes..."></label>
+        <datalist id="catNames"></datalist>
+        <label>Short caption (optional)<input name="caption" maxlength="300" placeholder="Two-tier vanilla cake with gold leaf"></label>
+      </div>
       <label>Photo<input name="photo" type="file" accept="image/jpeg,image/png,image/webp" required></label>
       <img id="preview" alt="" hidden style="margin-top:12px;border-radius:12px;max-height:240px">
       <p class="error-box" id="upError" role="alert" hidden></p>

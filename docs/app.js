@@ -371,6 +371,184 @@
 
   /* ------------------------------------------------------------ start */
 
+  /* ---------------- About, Gallery, Blog, Instagram ---------------- */
+
+  function renderSections() {
+    var c = state.cfg || {};
+    renderAbout(c.about);
+    renderGallery(c.gallery || []);
+    renderBlog(c.blog || []);
+    renderInstagram(c.instagram);
+    ['about', 'gallery', 'blog'].forEach(function (id) {
+      var link = document.querySelector('nav [data-sec="' + id + '"]');
+      if (link) link.hidden = $('#' + id).hidden;
+    });
+  }
+
+  function paragraphsInto(box, text) {
+    clear(box);
+    String(text || '').split('\n').forEach(function (t) { if (t.trim()) box.appendChild(el('p', { text: t })); });
+  }
+
+  function renderAbout(a) {
+    var sec = $('#about');
+    var has = a && (a.text || a.photo);
+    show(sec, !!has);
+    if (!has) return;
+    $('#aboutTitle').textContent = a.title || 'About us';
+    paragraphsInto($('#aboutBody'), a.text);
+    var ph = $('#aboutPhoto'), src = safeImg(a.photo);
+    if (src) { ph.src = src; ph.alt = 'The baker at ' + ((state.cfg.shop || {}).name || 'our bakery'); ph.hidden = false; } else ph.hidden = true;
+    sec.classList.toggle('no-photo', !src);
+  }
+
+  var galleryCat = '';
+
+  function renderGallery(items) {
+    show($('#gallery'), items.length > 0);
+    if (!items.length) return;
+    var cats = [];
+    items.forEach(function (g) { if (g.category && cats.indexOf(g.category) < 0) cats.push(g.category); });
+    var chips = $('#galleryChips');
+    clear(chips);
+    if (cats.length) {
+      ['All'].concat(cats).forEach(function (c) {
+        var on = (c === 'All' && !galleryCat) || c === galleryCat;
+        var b = el('button', { type: 'button', class: 'chip' + (on ? ' active' : ''), 'aria-pressed': on ? 'true' : 'false', text: c });
+        b.addEventListener('click', function () { galleryCat = c === 'All' ? '' : c; renderGallery(items); });
+        chips.appendChild(b);
+      });
+    }
+    var grid = $('#galleryGrid');
+    clear(grid);
+    items.forEach(function (g) {
+      if (galleryCat && g.category !== galleryCat) return;
+      var src = safeImg(g.image);
+      if (!src) return;
+      var img = el('img', { src: src, alt: g.title || g.caption || 'Cake photo', loading: 'lazy' });
+      var open = el('button', { type: 'button', class: 'g-open', 'aria-label': 'View ' + (g.title || 'photo') }, [img]);
+      open.addEventListener('click', function () { openLightbox(g); });
+      var cap = el('div', { class: 'g-cap' }, [g.title ? el('strong', { text: g.title }) : null, g.caption ? el('span', { text: g.caption }) : null]);
+      var order = el('button', { type: 'button', class: 'btn btn-small', text: 'Order something like this' });
+      order.addEventListener('click', function () { orderLike(g); });
+      grid.appendChild(el('figure', { class: 'g-item' }, [open, cap, order]));
+    });
+  }
+
+  var lbItem = null;
+  function openLightbox(g) {
+    lbItem = g;
+    $('#lbImg').src = safeImg(g.image);
+    $('#lbImg').alt = g.title || g.caption || 'Cake photo';
+    $('#lbCap').textContent = [g.title, g.caption].filter(Boolean).join(' - ');
+    show($('#lightbox'), true);
+    document.body.classList.add('lb-open');
+    $('#lbClose').focus();
+  }
+  function closeLightbox() { show($('#lightbox'), false); document.body.classList.remove('lb-open'); lbItem = null; }
+
+  function findCustomItem() {
+    var found = null;
+    ((state.cfg && state.cfg.menu) || []).forEach(function (it) { if (!found && /custom/i.test(it.name)) found = it; });
+    return found;
+  }
+
+  /* Carries a gallery photo into the order: reference link and a note are filled in. */
+  function orderLike(g) {
+    closeLightbox();
+    var f = $('#orderForm');
+    var ref = f.elements.reference, notes = f.elements.notes;
+    if (safeImg(g.image)) ref.value = safeImg(g.image);
+    var line = 'I would like something like "' + (g.title || 'the cake in the gallery') + '".';
+    if (notes.value.indexOf(line) < 0) notes.value = (line + ' ' + notes.value).trim().slice(0, 500);
+    var custom = findCustomItem();
+    var inCart = state.cart.length > 0;
+    if (custom && !inCart && custom.sizes.length) {
+      var sz = custom.sizes[0];
+      addToCart({ item: custom.name, size: sz.label, price: sz.price, qty: 1, flavour: '', egg: custom.eggOption === 'eggless' ? 'eggless' : (custom.eggOption === 'egg' ? 'egg' : ''), minNotice: custom.minNotice });
+      inCart = true;
+    }
+    var note = $('#refNotice');
+    if (inCart) {
+      note.textContent = 'Added "' + (g.title || 'this design') + '" to your order as a reference photo. Check the details below.';
+      show(note, false);
+      $('#order').scrollIntoView({ behavior: 'smooth' });
+    } else {
+      note.textContent = 'Lovely choice! We have saved this photo for your order. Now pick the closest item from the menu below, add it to your order, and we will bake it in this style.';
+      show(note, true);
+      $('#menu').scrollIntoView({ behavior: 'smooth' });
+    }
+  }
+
+  function renderBlog(posts) {
+    show($('#blog'), posts.length > 0);
+    var list = $('#blogList');
+    clear(list);
+    posts.forEach(function (p, i) {
+      var src = safeImg(p.image);
+      var bodyId = 'post-body-' + i;
+      var body = el('div', { class: 'post-body', id: bodyId });
+      paragraphsInto(body, p.body);
+      body.hidden = true;
+      var btn = el('button', { type: 'button', class: 'link-btn', 'aria-expanded': 'false', 'aria-controls': bodyId, text: p.body ? 'Read more' : '' });
+      if (!p.body) btn.hidden = true;
+      btn.addEventListener('click', function () {
+        var open = body.hidden;
+        body.hidden = !open;
+        btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        btn.textContent = open ? 'Show less' : 'Read more';
+      });
+      list.appendChild(el('article', { class: 'post' + (src ? ' has-img' : '') }, [
+        src ? el('img', { src: src, alt: '', loading: 'lazy' }) : null,
+        el('div', { class: 'post-main' }, [
+          p.date ? el('time', { datetime: p.date, text: prettyDate(p.date) }) : null,
+          el('h3', { text: p.title }),
+          p.summary ? el('p', { class: 'post-sum', text: p.summary }) : null,
+          body, btn
+        ])
+      ]));
+    });
+  }
+
+  var embedLoaded = false;
+  function renderInstagram(ig) {
+    var sec = $('#instagram');
+    var has = ig && (ig.url || (ig.posts && ig.posts.length));
+    show(sec, !!has);
+    if (!has) return;
+    var follow = $('#instaFollow');
+    if (ig.url && /^https:\/\/www\.instagram\.com\//.test(ig.url)) {
+      follow.href = ig.url; follow.hidden = false;
+      follow.textContent = 'Follow @' + ig.handle + ' on Instagram';
+      $('#instaLead').textContent = 'See our latest bakes, behind the scenes and customer cakes.';
+    } else follow.hidden = true;
+    var box = $('#instaPosts');
+    clear(box);
+    (ig.posts || []).forEach(function (id) {
+      if (!/^[A-Za-z0-9_-]{5,40}$/.test(id)) return;
+      var bq = document.createElement('blockquote');
+      bq.className = 'instagram-media';
+      bq.setAttribute('data-instgrm-permalink', 'https://www.instagram.com/p/' + id + '/');
+      bq.setAttribute('data-instgrm-version', '14');
+      var a = el('a', { href: 'https://www.instagram.com/p/' + id + '/', target: '_blank', rel: 'noopener', text: 'View this post on Instagram' });
+      bq.appendChild(a);
+      box.appendChild(bq);
+    });
+    if (box.children.length && !embedLoaded) {
+      embedLoaded = true;
+      var s = document.createElement('script');
+      s.async = true; s.src = 'https://www.instagram.com/embed.js';
+      document.body.appendChild(s);
+    } else if (box.children.length && window.instgrm && window.instgrm.Embeds) window.instgrm.Embeds.process();
+  }
+
+  function initSections() {
+    $('#lbClose').addEventListener('click', closeLightbox);
+    $('#lbOrder').addEventListener('click', function () { if (lbItem) orderLike(lbItem); });
+    $('#lightbox').addEventListener('click', function (e) { if (e.target.id === 'lightbox') closeLightbox(); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('#lightbox').hidden) closeLightbox(); });
+  }
+
   function init() {
     var form = $('#orderForm');
     form.addEventListener('submit', onSubmit);
@@ -380,6 +558,7 @@
       if (e.target.name === 'occasion') show($('#occasionDateWrap'), !!e.target.value);
     });
     $('#statusForm').addEventListener('submit', onStatus);
+    initSections();
     $('#newOrderBtn').addEventListener('click', function () {
       show($('#confirmPanel'), false);
       show($('#orderPanel'), true);
@@ -391,6 +570,7 @@
       renderChips();
       renderMenu();
       renderCart();
+      renderSections();
       var saved = load('customer');
       if (saved) { form.elements.name.value = saved.name || ''; form.elements.phone.value = saved.phone || ''; form.elements.email.value = saved.email || ''; }
     }).catch(function () {

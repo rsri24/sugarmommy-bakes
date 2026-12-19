@@ -29,6 +29,16 @@
         flavours: ["Chocolate", "Vanilla", "Butterscotch"], eggOption: "both", minNotice: 5,
         sizes: [{ label: "To be quoted", price: null }] }
     ],
+    about: { title: "Hello, I am your baker", text: "Sample text: I bake at home in small batches, with real butter and a lot of love.\nEvery cake is made to order, so tell me about your celebration.", photo: "" },
+    gallery: [
+      { title: "Rose and pistachio cake", category: "Birthday", image: "https://placehold.co/600x750/FDE3EF/C41A64?text=Sample+cake+1", caption: "Sample photo" },
+      { title: "Little pink cupcakes", category: "Cupcakes", image: "https://placehold.co/600x450/FFFBE0/6B3E26?text=Sample+cupcakes", caption: "" },
+      { title: "Two-tier wedding cake", category: "Wedding", image: "https://placehold.co/600x600/8DB5EE/ffffff?text=Sample+cake+3", caption: "Vanilla with fresh flowers" }
+    ],
+    blog: [
+      { title: "Why I bake to order", date: today, summary: "Sample post: fresher cakes, less waste.", body: "Sample text.\nEverything is baked the day before your event.", image: "" }
+    ],
+    instagram: { handle: "sugarmommybakes", url: "https://www.instagram.com/sugarmommybakes/", posts: [] },
     blockedDates: [addDays(today, 9)],
     fullDates: [addDays(today, 6)]
   };
