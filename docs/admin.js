@@ -50,14 +50,14 @@
     msg('#upError', ''); msg('#upOk', '');
     var f = ev.target;
     if (!CFG.SCRIPT_URL) return msg('#upError', 'The website is not connected to the order sheet yet (config.js is empty).');
-    if (!f.elements.passcode.value || !f.elements.item.value.trim() || !f.elements.photo.files.length) return msg('#upError', 'Please fill in the passcode, the item name and choose a photo.');
+    if (!f.elements.passcode.value || !f.querySelector('[name="item"]').value.trim() || !f.elements.photo.files.length) return msg('#upError', 'Please fill in the passcode, the item name and choose a photo.');
     var btn = $('#upBtn');
     btn.disabled = true; btn.textContent = 'Uploading...';
     shrink(f.elements.photo.files[0]).then(function (p) {
       var prev = $('#preview'); prev.src = p.preview; prev.hidden = false;
       return fetch(CFG.SCRIPT_URL, {
         method: 'POST',
-        body: JSON.stringify({ action: 'upload', passcode: f.elements.passcode.value, item: f.elements.item.value.trim(), mime: p.mime, data: p.data })
+        body: JSON.stringify({ action: 'upload', passcode: f.elements.passcode.value, item: f.querySelector('[name="item"]').value.trim(), mime: p.mime, data: p.data })
       }).then(function (r) { return r.json(); });
     }).then(function (res) {
       btn.disabled = false; btn.textContent = 'Upload photo';
