@@ -14,7 +14,8 @@
 
 var TAB = {
   SETTINGS: 'Settings', MENU: 'Menu', ORDERS: 'Orders', CUSTOMERS: 'Customers',
-  OCCASIONS: 'Occasions', REMINDERS: 'Reminders', BLOCKED: 'BlockedDates'
+  OCCASIONS: 'Occasions', REMINDERS: 'Reminders', BLOCKED: 'BlockedDates',
+  GALLERY: 'Gallery', BLOG: 'Blog', INSTAGRAM: 'Instagram'
 };
 
 var HEADERS = {
@@ -27,7 +28,10 @@ var HEADERS = {
   Menu: ['Item', 'Category', 'Description', 'Size', 'Price', 'Flavours', 'EggOption', 'MinNoticeDays', 'Image', 'Available', 'OtherCost'],
   Occasions: ['Phone', 'Name', 'Occasion', 'Date', 'Notes'],
   Reminders: ['Created', 'DueDate', 'Customer', 'Phone', 'Reason', 'LastOrderItems', 'Message', 'WhatsAppLink', 'Status', 'Key'],
-  BlockedDates: ['Date', 'Reason']
+  BlockedDates: ['Date', 'Reason'],
+  Gallery: ['Title', 'Category', 'Image', 'Caption', 'Show'],
+  Blog: ['Title', 'Date', 'Summary', 'Body', 'Image', 'Show'],
+  Instagram: ['PostURL', 'Show']
 };
 
 var STATUS = { NEW: 'New', CONFIRMED: 'Confirmed', BAKING: 'Baking', READY: 'Ready', DELIVERED: 'Delivered', CANCELLED: 'Cancelled' };
@@ -53,6 +57,10 @@ var DEFAULTS = {
   ReminderOnOccasions: 'Yes',
   ReminderOnAnniversary: 'Yes',
   ReorderGapDays: '0',
+  AboutTitle: 'About us',
+  AboutText: '',
+  AboutPhoto: '',
+  InstagramHandle: '',
   ConsentText: 'OK to send me occasional reminders and offers on WhatsApp',
   ReminderTemplate: 'Hi {name}! This is {shop}. {reason} Last time you enjoyed {items}. Would you like me to bake something for you again? Reply here and I will block your date.'
 };
@@ -189,6 +197,12 @@ function readSheet_(name) {
   return { sheet: sh, headers: headers, rows: rows, last: last };
 }
 
+/** Like readSheet_, but a missing tab simply gives no rows (the website sections are optional). */
+function readSheetOpt_(name) {
+  if (!ss_().getSheetByName(name)) return { sheet: null, headers: [], rows: [], last: 0 };
+  return readSheet_(name);
+}
+
 function colIndex_(headers, name) {
   var i = headers.indexOf(name);
   if (i < 0) throw new Error('Column "' + name + '" is missing. Please do not rename or delete column headings.');
@@ -280,6 +294,71 @@ function groupMenu_(rows, settings) {
   }).filter(function (it) { return it.sizes.length > 0; });
 }
 
+/* ============================ Website sections: About, Gallery, Blog, Instagram ============================ */
+
+function showRow_(v) { return trim_(v) === '' || yes_(v); }
+function httpsUrl_(v) { var u = trim_(v); return /^https:\/\//i.test(u) && u.length <= 500 ? u : ''; }
+function paragraphs_(text, max) {
+  return String(text === null || text === undefined ? '' : text).replace(/\r/g, '').split(/\n+/).map(trim_).filter(function (x) { return x; }).join('\n').slice(0, max || 6000);
+}
+
+/** Accepts a handle (@name or name) or a full Instagram profile address. Returns {handle, url} or null. */
+function instagramProfile_(v) {
+  var t = trim_(v);
+  if (!t) return null;
+  var m = /^(?:https?:\/\/)?(?:www\.)?instagram\.com\/([A-Za-z0-9._]{1,30})\/?(?:\?.*)?$/i.exec(t);
+  var h = m ? m[1] : t.replace(/^@/, '');
+  if (!/^[A-Za-z0-9._]{1,30}$/.test(h)) return null;
+  return { handle: h, url: 'https://www.instagram.com/' + h + '/' };
+}
+
+/** A post or reel address becomes its short id, or '' when it is not an Instagram post. */
+function instagramPostId_(v) {
+  var m = /^https?:\/\/(?:www\.)?instagram\.com\/(?:[A-Za-z0-9._]+\/)?(?:p|reel|reels|tv)\/([A-Za-z0-9_\-]{5,40})\/?(?:\?.*)?$/i.exec(trim_(v));
+  return m ? m[1] : '';
+}
+
+function getAbout_(s) {
+  var text = paragraphs_(s.AboutText, 3000);
+  return { title: trim_(s.AboutTitle) || 'About us', text: text, photo: httpsUrl_(s.AboutPhoto) };
+}
+
+function getGallery_() {
+  var out = [];
+  readSheetOpt_(TAB.GALLERY).rows.forEach(function (r) {
+    var img = httpsUrl_(r.Image);
+    if (!img || !showRow_(r.Show)) return;
+    out.push({ title: trim_(r.Title).slice(0, 80), category: trim_(r.Category).slice(0, 40), image: img, caption: trim_(r.Caption).slice(0, 300) });
+  });
+  return out.reverse().slice(0, 80);
+}
+
+function getBlog_() {
+  var out = [];
+  readSheetOpt_(TAB.BLOG).rows.forEach(function (r, i) {
+    var title = trim_(r.Title);
+    if (!title || !showRow_(r.Show)) return;
+    out.push({
+      title: title.slice(0, 120), date: toDateStr_(r.Date), summary: trim_(r.Summary).slice(0, 300),
+      body: paragraphs_(r.Body, 6000), image: httpsUrl_(r.Image), _i: i
+    });
+  });
+  out.sort(function (a, b) { return a.date === b.date ? b._i - a._i : (a.date < b.date ? 1 : -1); });
+  out.forEach(function (p) { delete p._i; });
+  return out.slice(0, 30);
+}
+
+function getInstagram_(s) {
+  var prof = instagramProfile_(s.InstagramHandle);
+  var ids = [];
+  readSheetOpt_(TAB.INSTAGRAM).rows.forEach(function (r) {
+    var id = instagramPostId_(r.PostURL);
+    if (id && showRow_(r.Show) && ids.indexOf(id) < 0) ids.push(id);
+  });
+  ids.reverse();
+  return { handle: prof ? prof.handle : '', url: prof ? prof.url : '', posts: ids.slice(0, 9) };
+}
+
 /* ============================ Availability ============================ */
 
 function getBlockedDates_() {
@@ -343,6 +422,10 @@ function getConfig_() {
       maxPerDay: maxPerDay, bookingWindowDays: BOOKING_WINDOW_DAYS
     },
     menu: menu,
+    about: getAbout_(s),
+    gallery: getGallery_(),
+    blog: getBlog_(),
+    instagram: getInstagram_(s),
     blockedDates: getBlockedDates_(),
     fullDates: fullDates_(dateCounts_(orders), maxPerDay)
   };
@@ -803,16 +886,44 @@ function handleUpload_(p) {
   if (['image/jpeg', 'image/png', 'image/webp'].indexOf(mime) < 0) return { ok: false, error: 'Please choose a JPG, PNG or WebP photo.' };
   var b64 = trim_(p.data);
   if (!b64 || b64.length > 3500000) return { ok: false, error: 'That photo is too large. Please choose a smaller one.' };
+  var target = trim_(p.target).toLowerCase() || 'menu';
+  if (['menu', 'gallery', 'about', 'blog'].indexOf(target) < 0) return { ok: false, error: 'Unknown photo type.' };
   var item = trim_(p.item).slice(0, 80);
-  if (!item) return { ok: false, error: 'Please enter the menu item name.' };
+  if (!item && target !== 'about') return { ok: false, error: target === 'menu' ? 'Please enter the menu item name.' : 'Please enter a title for the photo.' };
+  if (target === 'about') item = 'About photo';
 
   var bytes = Utilities.base64Decode(b64);
   var ext = mime === 'image/png' ? 'png' : (mime === 'image/webp' ? 'webp' : 'jpg');
-  var blob = Utilities.newBlob(bytes, mime, item.replace(/[^\w\- ]/g, '') + '.' + ext);
+  var blob = Utilities.newBlob(bytes, mime, (target + ' ' + item).replace(/[^\w\- ]/g, '') + '.' + ext);
   var folder = photoFolder_();
   var file = folder.createFile(blob);
   file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
-  var url = photoUrl_(file.getId());
+  var url = photoUrl_(file.getId(), target === 'menu' ? 900 : 1000);
+  var cache = CacheService.getScriptCache();
+
+  if (target === 'gallery') {
+    var g = readSheetOpt_(TAB.GALLERY);
+    if (!g.sheet) return { ok: false, error: 'The Gallery tab is missing. In the Sheet, click Bakery, then "Add website sections".' };
+    appendRowObj_(g, { Title: item, Category: trim_(p.category).slice(0, 40), Image: url, Caption: trim_(p.caption).slice(0, 300), Show: 'Yes' });
+    cache.remove('config');
+    return { ok: true, url: url, message: 'Photo saved and added to your Gallery as "' + item + '".' };
+  }
+  if (target === 'about') {
+    setSetting_('AboutPhoto', url, 'Photo shown in the About section. Added by the photo upload page.');
+    cache.remove('config');
+    return { ok: true, url: url, message: 'Photo saved as your About photo.' };
+  }
+  if (target === 'blog') {
+    var b = readSheetOpt_(TAB.BLOG), bhit = 0;
+    if (b.sheet) {
+      var bcol = colIndex_(b.headers, 'Image');
+      b.rows.forEach(function (r) {
+        if (trim_(r.Title).toLowerCase() === item.toLowerCase()) { b.sheet.getRange(r._row, bcol, 1, 1).setValue(url); bhit++; }
+      });
+    }
+    cache.remove('config');
+    return { ok: true, url: url, matched: bhit, message: bhit ? 'Photo saved and added to the blog post "' + item + '".' : 'Photo saved, but no blog post has the title "' + item + '". Paste this link into the Image column of that post: ' + url };
+  }
 
   var menu = readSheet_(TAB.MENU);
   var hit = 0, imgCol = colIndex_(menu.headers, 'Image');
@@ -822,11 +933,23 @@ function handleUpload_(p) {
       hit++;
     }
   });
-  CacheService.getScriptCache().remove('config');
+  cache.remove('config');
   return { ok: true, url: url, matched: hit, message: hit ? 'Photo saved and added to ' + item + '.' : 'Photo saved, but no menu item is named "' + item + '". Paste this link into the Image column: ' + url };
 }
 
-function photoUrl_(id) { return 'https://drive.google.com/thumbnail?id=' + id + '&sz=w900'; }
+/** Sets one row of the Settings tab, adding the row if it is missing. */
+function setSetting_(key, value, note) {
+  var sh = ss_().getSheetByName(TAB.SETTINGS);
+  if (!sh) return;
+  var n = sh.getLastRow();
+  var keys = n >= 2 ? sh.getRange(2, 1, n - 1, 1).getValues() : [];
+  for (var i = 0; i < keys.length; i++) {
+    if (trim_(keys[i][0]) === key) { sh.getRange(i + 2, 2, 1, 1).setValue(value); return; }
+  }
+  sh.getRange(n + 1, 1, 1, 3).setValues([[key, value, note || '']]);
+}
+
+function photoUrl_(id, width) { return 'https://drive.google.com/thumbnail?id=' + id + '&sz=w' + (width || 900); }
 
 function photoFolder_() {
   var props = PropertiesService.getScriptProperties();
@@ -973,8 +1096,48 @@ function onOpen() {
     .addItem('1. Finish setup (run once)', 'finishSetup')
     .addItem('Send me a test email', 'sendTestEmail')
     .addItem('Match photos from the Drive folder', 'matchPhotosFromFolder')
+    .addItem('Add website sections (Gallery, Blog, About, Instagram)', 'addWebsiteSections')
     .addItem('Run reminders now', 'runRemindersNow')
     .addToUi();
+}
+
+/** Adds the Gallery, Blog and Instagram tabs and the About/Instagram rows in Settings. Safe to run again. */
+function addWebsiteSections() {
+  var ui = SpreadsheetApp.getUi(), ss = ss_(), added = [];
+  var widthsByTab = { Gallery: [200, 120, 360, 300, 70], Blog: [240, 110, 300, 480, 300, 70], Instagram: [420, 70] };
+  [TAB.GALLERY, TAB.BLOG, TAB.INSTAGRAM].forEach(function (name) {
+    if (ss.getSheetByName(name)) return;
+    var sh = ss.insertSheet(name), h = HEADERS[name];
+    sh.getRange(1, 1, 1, h.length).setValues([h]).setBackground('#F0287F').setFontColor('#FFFFFF').setFontWeight('bold').setVerticalAlignment('middle');
+    sh.setFrozenRows(1);
+    sh.getRange(2, 1, 300, h.length).setBackground('#FFFBE0').setVerticalAlignment('top').setWrap(true);
+    var showCol = h.indexOf('Show') + 1;
+    sh.getRange(2, showCol, 300, 1).setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(['Yes', 'No'], true).setAllowInvalid(true).build());
+    if (name === TAB.BLOG) sh.getRange(2, h.indexOf('Date') + 1, 300, 1).setNumberFormat('dd-mmm-yyyy');
+    widthsByTab[name].forEach(function (w, i) { sh.setColumnWidth(i + 1, w); });
+    added.push(name);
+  });
+  var have = {};
+  var st = ss.getSheetByName(TAB.SETTINGS);
+  if (st && st.getLastRow() >= 2) st.getRange(2, 1, st.getLastRow() - 1, 1).getValues().forEach(function (r) { have[trim_(r[0])] = true; });
+  var rows = [
+    ['AboutTitle', 'About us', 'Heading of the About section on the website.'],
+    ['AboutText', '', 'Your story, shown in the About section. Leave empty to hide the section. Press Alt+Enter (Option+Enter on Mac) for a new paragraph.'],
+    ['AboutPhoto', '', 'Your photo for the About section. Use the photo upload page and choose "About photo", or paste a picture link.'],
+    ['InstagramHandle', '', 'Your Instagram name, for example sugarmommybakes. Adds a Follow button to the website. Leave empty to hide it.']
+  ];
+  rows.forEach(function (r) {
+    if (have[r[0]] || !st) return;
+    var row = st.getLastRow() + 1;
+    st.getRange(row, 1, 1, 3).setValues([r]);
+    st.getRange(row, 2).setBackground('#FFFBE0').setWrap(true).setVerticalAlignment('top');
+    st.getRange(row, 3).setWrap(true).setVerticalAlignment('top');
+    added.push('Settings: ' + r[0]);
+  });
+  CacheService.getScriptCache().remove('config');
+  ui.alert(added.length
+    ? 'Added: ' + added.join(', ') + '.\n\nFill them in and they appear on your website within a minute. A section stays hidden until it has something to show.'
+    : 'Everything is already there. Nothing was changed.');
 }
 
 function finishSetup() {
